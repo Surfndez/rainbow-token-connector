@@ -60,6 +60,16 @@ impl BridgeToken {
         }
     }
 
+    pub fn assert_caller_self_or_factory(&mut self) -> bool {
+        if env::predecessor_account_id() == self.controller ||
+        env::predecessor_account_id() == env::current_account_id()
+        {
+            return true;
+        } else {
+            return false;
+        }
+    }
+
     pub fn set_metadata(
         &mut self,
         name: Option<String>,
@@ -68,13 +78,14 @@ impl BridgeToken {
         reference_hash: Option<Base64VecU8>,
         decimals: Option<u8>,
     ) {
-        // Only owner can change the metadata
-        assert_self();
-        name.map(|name| self.name = name);
-        symbol.map(|symbol| self.symbol = symbol);
-        reference.map(|reference| self.reference = reference);
-        reference_hash.map(|reference_hash| self.reference_hash = reference_hash);
-        decimals.map(|decimals| self.decimals = decimals);
+        // Only controller of self can change the metadata
+        if self.assert_caller_self_or_factory() {
+            name.map(|name| self.name = name);
+            symbol.map(|symbol| self.symbol = symbol);
+            reference.map(|reference| self.reference = reference);
+            reference_hash.map(|reference_hash| self.reference_hash = reference_hash);
+            decimals.map(|decimals| self.decimals = decimals);
+        }
     }
 
     #[payable]
